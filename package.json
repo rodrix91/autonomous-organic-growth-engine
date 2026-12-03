@@ -1,0 +1,26 @@
+{
+  "name": "autonomous-organic-growth-engine",
+  "version": "2.0.0",
+  "description": "",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc -p .",
+    "test": "vitest run",
+    "dev": "npm run build && wrangler pages dev dist --kv KV --compatibility-date 2026-11-01",
+    "deploy": "bash scripts/deploy.sh"
+  },
+  "license": "ISC",
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261129.1",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.170.0"
+  },
+  "dependencies": {
+    "hono": "^4.13.23",
+    "zod": "^4.6.7"
+  },
+  "private": true,
+  "type": "module"
+}
