@@ -147,6 +147,12 @@ describe("editorial quality guardian", () => {
     const bad = r.checks.filter(c => !c.ok).map(c => c.id);
     expect(bad).toEqual(expect.arrayContaining(["no_placeholders", "sourced_figures", "internal_links", "author"]));
   });
+  it("links to unpublished existing assets warn but do not block; unknown paths block", () => {
+    const a = asset({ body: asset().body + "\n\n[b](/hub/borrador)" });
+    const r = qualityCheck(a, [], known, new Set(["/hub/borrador"]));
+    expect(r.pass).toBe(true); expect(r.checks.find(c => c.id === "links_to_unpublished")!.ok).toBe(false);
+    expect(qualityCheck(a, [], known).pass).toBe(false);
+  });
   it("requires specialist review for YMYL topics", () => {
     const r = qualityCheck(asset({ body: asset().body + "\n\nConsejos de inversión y préstamo personal." }), [], known);
     expect(r.checks.find(c => c.id === "ymyl_review")!.ok).toBe(false);
@@ -195,6 +201,7 @@ describe("auth", () => {
 });
 
 describe("misc", () => {
+  it("folds plurals so offers match pages", async () => { const { tokens } = await import("../src/engine/text"); expect(tokens("Guías de etiquetas canonical")).toEqual(tokens("guía etiqueta canonical")); expect(tokens("redes")).toEqual(["red"]); expect(tokens("access")).toEqual(["access"]); });
   it("CSV guards formula injection", () => { expect(toCsv([{ a: "=cmd()", b: "x,y" }])).toBe("a,b\n'=cmd(),\"x,y\""); });
   it("escapes", () => { expect(esc(`<a href="x">'`)).toBe("&lt;a href=&quot;x&quot;&gt;&#39;"); });
 });

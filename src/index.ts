@@ -338,10 +338,11 @@ app.post("/api/assets", need("editor"), async c => {
 });
 app.get("/api/assets/:id", need("viewer"), async c => c.json(await R(c).asset(P(c, "id"))));
 async function knownPaths(c: C) { const idx = await R(c).hubIndex(); return new Set(["/hub/", ...idx.items.map(i => "/hub/" + i.slug)]); }
+async function pendingPaths(c: C) { const w = await R(c).work(); return new Set(w.assets.filter(a => a.status === "draft" || a.status === "review").map(a => "/hub/" + a.slug)); }
 app.post("/api/assets/:id/check", need("viewer"), async c => {
   const a = await R(c).asset(P(c, "id")); if (!a) return c.json({ error: "not found" }, 404);
   const others = await otherAssets(c, a.id);
-  return c.json(qualityCheck(a, others, await knownPaths(c)));
+  return c.json(qualityCheck(a, others, await knownPaths(c), await pendingPaths(c)));
 });
 async function otherAssets(c: C, id: string) { const w = await R(c).work(); return (await Promise.all(w.assets.filter(x => x.id !== id && x.status !== "retired").slice(0, 40).map(x => R(c).asset(x.id)))).filter(Boolean) as Asset[]; }
 app.get("/api/assets/:id/preview", need("viewer"), async c => {
@@ -352,7 +353,7 @@ app.get("/api/assets/:id/preview", need("viewer"), async c => {
 app.post("/api/assets/:id/publish", need("editor"), async c => {
   S(c).agent = "Publishing Agent";
   const r = R(c); const a = await r.asset(P(c, "id")); if (!a) return c.json({ error: "not found" }, 404);
-  const qc = qualityCheck(a, await otherAssets(c, a.id), await knownPaths(c));
+  const qc = qualityCheck(a, await otherAssets(c, a.id), await knownPaths(c), await pendingPaths(c));
   if (!qc.pass) return c.json({ error: "quality guardian blocked publication", checks: qc.checks.filter(x => !x.ok) }, 422);
   const cfg = await r.cfg();
   if (cfg.settings.publishRequiresApproval && c.get("session")!.role !== "owner") return c.json({ error: "owner approval required by settings" }, 403);

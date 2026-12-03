@@ -11,8 +11,8 @@ const api = async (path, opt = {}) => {
 };
 const toast = (m, bad) => { const d = document.createElement("div"); d.textContent = m; if (bad) d.style.borderLeftColor = "var(--bad)"; $("#toast").append(d); setTimeout(() => d.remove(), 7000); };
 const lines = s => String(s || "").split("\n").map(x => x.trim()).filter(Boolean);
-const fmt = n => typeof n === "number" ? n.toLocaleString("es") : (n ?? "—");
-const when = t => t ? new Date(t).toLocaleString("es") : "—";
+const fmt = n => typeof n === "number" ? n.toLocaleString("es") : (n ?? "-");
+const when = t => t ? new Date(t).toLocaleString("es") : "-";
 const state = { me: null, sites: [], profiles: [], site: localStorage.getItem("aoge_site") || "" };
 
 // ---------- table with sort + filter ----------
@@ -30,7 +30,7 @@ function table(rows, cols, opts = {}) {
     el.querySelectorAll("th").forEach((th, i) => th.onclick = () => { const c = cols[i]; const g = r => (c.v ? c.v(r) : r[c.k]); dir = sortK === i ? -dir : 1; sortK = i; data.sort((a, b) => (g(a) > g(b) ? 1 : g(a) < g(b) ? -1 : 0) * dir); draw(); });
     el.querySelector("input").oninput = draw; draw();
   });
-  return `<div id="${id}"><div class="flex"><input aria-label="Filtrar tabla" placeholder="Filtrar…" style="max-width:280px"><span class="cnt mut"></span></div><div style="overflow:auto"><table><thead><tr>${cols.map(c => `<th scope="col">${E(c.t)}</th>`).join("")}</tr></thead><tbody></tbody></table></div></div>`;
+  return `<div id="${id}"><div class="flex"><input aria-label="Filtrar tabla" placeholder="Filtrar…" style="max-width:280px"><span class="cnt mut"></span></div><div style="overflow:auto" tabindex="0" role="region" aria-label="Tabla"><table><thead><tr>${cols.map(c => `<th scope="col">${E(c.t)}</th>`).join("")}</tr></thead><tbody></tbody></table></div></div>`;
 }
 // ---------- tiny SVG charts ----------
 function bars(pairs, h = 140) {
@@ -75,7 +75,7 @@ V.dash = async () => {
   ${per.map(({ s, a, i }) => `<div class="card"><h2>${E(s.url)}</h2>${a ? `<div class="grid">
     <div class="kpi"><div class="l">Salud técnica (heurística)</div><div class="v">${a.healthScore}</div></div><div class="kpi"><div class="l">Páginas / indexables</div><div class="v">${a.counts.pages} / ${a.counts.indexable}</div></div>
     <div class="kpi"><div class="l">URLs críticas</div><div class="v ${a.counts.critical ? "critical" : ""}">${a.counts.critical}</div></div><div class="kpi"><div class="l">Huérfanas</div><div class="v">${a.counts.orphans}</div></div>
-    <div class="kpi"><div class="l">Oportunidades abiertas</div><div class="v">${i ? i.opportunities.filter(o => o.status === "open").length : "—"}</div></div></div>
+    <div class="kpi"><div class="l">Oportunidades abiertas</div><div class="v">${i ? i.opportunities.filter(o => o.status === "open").length : "-"}</div></div></div>
     <h3>Siguientes acciones</h3><ol>${(i ? i.opportunities.filter(o => o.status === "open").slice(0, 5) : []).map(o => `<li><span class="chip ${o.priority}">${E(o.priority)}</span> ${E(o.action)} <span class="mut">(score ${o.score}, confianza ${o.confidence})</span></li>`).join("") || "<li class=mut>Ejecuta el análisis.</li>"}</ol>`
     : `<p class="mut">Sin auditoría todavía. <a href="#/crawler">Ejecutar crawler</a>.</p>`}</div>`).join("")}
   <div class="card"><h2>Hub: page views (14 días)</h2>${bars(pv)}<h2>Landings orgánicas</h2>${bars(org)}<p class="mut">${E(an.note)}</p></div>`;
@@ -167,7 +167,7 @@ V.gsc = async () => {
   const site = state.sites.find(s => s.id === state.site); const d = await api(`/api/sites/${state.site}/gsc`);
   const rows = (d.current?.rows || []).map(r => ({ query: r.keys[0], page: r.keys[1], clicks: r.clicks, impressions: r.impressions, ctr: Math.round(r.ctr * 1000) / 10, position: Math.round(r.position * 10) / 10 }));
   return `<h1>Search Console Intelligence</h1>${siteSel()}<div class="card">${!d.configured ? `<p class="high">OAuth no configurado: falta GOOGLE_CLIENT_ID/SECRET (ver SEARCH_CONSOLE_INTEGRATION.md). Sin esto no hay métricas de búsqueda; nada se estima.</p>` : ""}
-  <p>Estado: <b class="${E(d.status)}">${E(d.status)}</b> ${d.error ? E(d.error) : ""} · Propiedad: ${E(site.gsc.property || "—")} · Sincronizado: ${when(d.syncedAt)}</p>
+  <p>Estado: <b class="${E(d.status)}">${E(d.status)}</b> ${d.error ? E(d.error) : ""} · Propiedad: ${E(site.gsc.property || "-")} · Sincronizado: ${when(d.syncedAt)}</p>
   <div class="flex"><a class="btn" href="/api/sites/${E(site.id)}/gsc/connect">Conectar (solo lectura)</a><button class="sec" id="gsync">Sincronizar</button><input id="gprop" placeholder="sc-domain:ejemplo.com o https://…" style="max-width:300px" value="${E(site.gsc.property || "")}"><button class="sec" id="gsetp">Guardar propiedad</button><button class="danger" id="gdisc">Desconectar</button></div>
   ${d.current ? `<p class="mut">Periodo ${E(d.current.start)}..${E(d.current.end)} vs ${E(d.previous.start)}..${E(d.previous.end)}. ${E(d.note)}</p>` : ""}</div>${rows.length ? table(rows, [{ t: "Consulta", k: "query" }, { t: "Página", k: "page" }, { t: "Clics", k: "clicks" }, { t: "Impresiones", k: "impressions" }, { t: "CTR %", k: "ctr" }, { t: "Posición", k: "position" }]) : ""}`;
 };
@@ -204,7 +204,7 @@ V.clusters = async () => {
   const gaps = i ? i.opportunities.filter(o => o.type.startsWith("content-gap")) : [];
   return `<h1>Topic Clusters, Topical Authority & Content Gaps</h1>${siteSel()}${i ? i.clusters.map(c => `<div class="card"><h2>${E(c.seed)}</h2><p>${E(c.objective)} · Pilar: ${c.pillar ? E(c.pillar) : "<span class=high>sin pilar</span>"} · Conectividad interna ${c.connectivity}</p>
    ${c.members.length ? table(c.members, [{ t: "URL", k: "url" }, { t: "Título", k: "title" }, { t: "Similitud", k: "sim" }, { t: "Inlinks", k: "inlinks" }]) : "<p class=mut>Sin páginas relacionadas: brecha de cobertura.</p>"}
-   <details><summary>Plan de enlaces / brechas</summary><ul>${c.linkPlan.map(l => `<li>${E(l)}</li>`).join("")}</ul><p>Brechas: ${c.gaps.map(g => `<span class=chip>${E(g)}</span>`).join("") || "—"}</p></details><p class="mut">${E(c.note)}</p></div>`).join("") || "<p class=mut>Añade servicios/productos al perfil para sembrar clusters.</p>" : "<p class=mut>Sin análisis.</p>"}
+   <details><summary>Plan de enlaces / brechas</summary><ul>${c.linkPlan.map(l => `<li>${E(l)}</li>`).join("")}</ul><p>Brechas: ${c.gaps.map(g => `<span class=chip>${E(g)}</span>`).join("") || "-"}</p></details><p class="mut">${E(c.note)}</p></div>`).join("") || "<p class=mut>Añade servicios/productos al perfil para sembrar clusters.</p>" : "<p class=mut>Sin análisis.</p>"}
   <h2>Content gaps (${gaps.length})</h2>${table(gaps, [{ t: "Tema", k: "topic" }, { t: "Formato", k: "format" }, { t: "Score", k: "score" }, { t: "Confianza", k: "confidence" }, { t: "Evidencia", v: o => o.evidence.join(" | ") }])}`;
 };
 V.cannibal = async () => {
@@ -280,13 +280,13 @@ V.leads.after = () => { const m = $("#lm").value; $("#lm").onchange = e => { loc
   document.querySelectorAll("[data-er]").forEach(b => b.onclick = async () => { if (confirm("¿Borrar definitivamente los datos personales de este lead?")) { await api(`/api/leads/${m}/${b.dataset.er}`, { method: "DELETE" }); render(); } }); };
 
 V.experiments = async () => {
-  const w = await api("/api/work"); const res = await Promise.all(w.experiments.map(e => api(`/api/experiments/${e.id}/results`).catch(() => null)));
+  const w = await api("/api/work"); state.exps = w.experiments; const res = await Promise.all(w.experiments.map(e => api(`/api/experiments/${e.id}/results`).catch(() => null)));
   return `<h1>Experiments</h1>${w.experiments.map((e, i) => `<div class="card"><b>${E(e.name)}</b> <span class="chip">${E(e.kind)}</span> <span class="chip">${E(e.status)}</span> objetivo /hub/${E(e.target)}<p>${E(e.hypothesis)}</p><p class="mut">Métrica: ${E(e.primaryMetric)} · Éxito: ${E(e.success)} · Parada: ${E(e.stopConditions)}</p>
    ${res[i] ? `<pre>${E(JSON.stringify(res[i].test, null, 1))}\n${E(JSON.stringify(res[i].counts))}</pre>` : ""}<div class="flex">${["running", "stopped", "concluded"].map(s => `<button class="sec" data-ex="${i}" data-v="${s}">${s}</button>`).join("")}</div></div>`).join("") || "<p class=mut>Sin experimentos.</p>"}
   <div class="card"><h2>Nuevo experimento</h2><form id="ef"><div class="row"><label>Nombre<input name="name" required></label><label>Tipo<select name="kind"><option value="ui">UI (CTA A/B)</option><option value="seo">SEO (antes/después)</option></select></label><label>Slug objetivo<input name="target" required></label><label>Duración (días)<input name="durationDays" type="number" value="28" min="7"></label></div>
   <label>Hipótesis<textarea name="hypothesis" required></textarea></label><div class="row"><label>Línea base<input name="baseline" required></label><label>Métrica principal<input name="primaryMetric" value="cta_clicked / exposición"></label><label>Criterio de éxito<input name="success" required></label><label>Condiciones de parada<input name="stopConditions" required></label></div><label>Limitaciones<input name="limitations"></label><button>Crear</button></form></div>`;
 };
-V.experiments.after = async () => { const w = await api("/api/work");
+V.experiments.after = () => { const w = { experiments: state.exps };
   $("#ef").onsubmit = async e => { e.preventDefault(); const d = form(e.target); d.durationDays = Number(d.durationDays); d.secondary = []; try { await api("/api/experiments", { method: "POST", body: d }); render(); } catch (x) { toast(x.message, 1); } };
   document.querySelectorAll("[data-ex]").forEach(b => b.onclick = async () => { const e = w.experiments[b.dataset.ex]; await api("/api/experiments", { method: "POST", body: { ...e, status: b.dataset.v } }); render(); }); };
 
@@ -344,6 +344,7 @@ function nav(cur) {
   return MODS.map(([g, items]) => `<div class="grp">${E(g)}</div>${items.map(([k, t]) => `<a href="#/${k}" class="${k === cur ? "on" : ""}" ${k === cur ? 'aria-current="page"' : ""}>${E(t)}</a>`).join("")}`).join("") +
     `<div class="grp">Sesión</div><a href="#" id="theme">Tema claro/oscuro</a><a href="#" id="pal-open">Buscar (Ctrl/⌘+K)</a><a href="/hub/" target="_blank" rel="noopener">Ver hub público</a><a href="#" id="logout">Salir (${E(state.me?.email || "")})</a>`;
 }
+let renderSeq = 0;
 async function render() {
   const key = (location.hash.split("/")[1] || "dash").split("?")[0];
   if (!state.me) { $("#side").innerHTML = ""; $("#main").innerHTML = V.login(); V.login.after(); return; }
@@ -352,8 +353,8 @@ async function render() {
   $("#logout").onclick = async e => { e.preventDefault(); await api("/api/auth/logout", { method: "POST", body: {} }); state.me = null; render(); };
   $("#pal-open").onclick = e => { e.preventDefault(); openPal(); };
   const v = V[key] || V.dash;
-  $("#main").innerHTML = `<p class="mut">Cargando…</p>`;
-  try { $("#main").innerHTML = await v(); if (v.after) await v.after(); $("#main").focus({ preventScroll: true }); }
+  $("#main").innerHTML = `<p class="mut">Cargando…</p>`; const my = ++renderSeq;
+  try { const html = await v(); if (my !== renderSeq) return; $("#main").innerHTML = html; if (v.after) await v.after(); $("#main").focus({ preventScroll: true }); }
   catch (x) { $("#main").innerHTML = `<div class="card critical">${E(x.message)}</div>`; }
 }
 function openPal() {

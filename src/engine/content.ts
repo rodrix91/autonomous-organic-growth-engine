@@ -60,7 +60,7 @@ const YMYL = /\b(salud|m[eé]dic|diagn[oó]stic(o|ar) (m[eé]dic|cl[ií]nic)|enf
 const PLACEHOLDER = /(lorem ipsum|\bTODO\b|\bTBD\b|\[insert|\[insertar|xxx+|<placeholder>|\{\{.*\}\})/i;
 const FAKE_SOCIAL = /(testimoni|rese[nñ]a de cliente|\b\d(\.\d)? ?(estrellas|stars)\b|clientes satisfechos)/i;
 
-export function qualityCheck(a: Asset, others: Asset[], knownPaths: Set<string>): { pass: boolean; score: number; checks: Check[]; needsHumanReview: boolean } {
+export function qualityCheck(a: Asset, others: Asset[], knownPaths: Set<string>, pendingPaths: Set<string> = new Set()): { pass: boolean; score: number; checks: Check[]; needsHumanReview: boolean } {
   const text = a.body;
   const c: Check[] = [];
   const add = (id: string, ok: boolean, blocking: boolean, detail: string) => c.push({ id, ok, blocking, detail });
@@ -79,8 +79,10 @@ export function qualityCheck(a: Asset, others: Asset[], knownPaths: Set<string>)
   add("sources_valid", a.sources.every(s => /^https?:\/\//.test(s.url) && s.title.trim().length > 2), true, `${a.sources.length} sources; each needs a title and http(s) URL`);
   add("no_fake_social_proof", !FAKE_SOCIAL.test(text) || a.sources.length > 0, true, FAKE_SOCIAL.test(text) ? "Testimonial/rating language without sources: verify it is real and authorized" : "None detected");
   const links = [...text.matchAll(/\]\((\/[^)\s]*)\)/g)].map(m => m[1].split("#")[0]);
-  const broken = links.filter(l => !knownPaths.has(l));
-  add("internal_links", !broken.length, true, broken.length ? `Unknown internal paths: ${broken.slice(0, 5).join(", ")}` : `${links.length} internal links resolve`);
+  const broken = links.filter(l => !knownPaths.has(l) && !pendingPaths.has(l));
+  const pending = links.filter(l => !knownPaths.has(l) && pendingPaths.has(l));
+  add("internal_links", !broken.length, true, broken.length ? `Unknown internal paths: ${broken.slice(0, 5).join(", ")}` : `${links.length} internal links resolve to existing assets`);
+  add("links_to_unpublished", !pending.length, false, pending.length ? `Links to assets not yet published (410 until published): ${pending.join(", ")}` : "All internal links are live");
   add("has_internal_link", links.length > 0 || a.related.length > 0, false, "At least one contextual internal link or related resource recommended");
   const sh = shingles(text);
   const dupe = others.filter(o => o.id !== a.id && o.status !== "retired").map(o => ({ o, j: jaccard(sh, shingles(o.body)) })).sort((x, y) => y.j - x.j)[0];

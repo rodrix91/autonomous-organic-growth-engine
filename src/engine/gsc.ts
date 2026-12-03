@@ -75,7 +75,7 @@ export function quickWins(d: GscData, brandTerms: string[] = []): QuickWin[] {
     const exp = expectedCtr(r.position);
     if (r.impressions >= 100 && r.position <= 10 && r.ctr < exp * 0.5 && !isBrand(q))
       out.push({ kind: "low_ctr", query: q, page, impressions: r.impressions, confidence: conf(r.impressions),
-        evidence: `${r.impressions} impressions, CTR ${(r.ctr * 100).toFixed(1)}% at avg position ${r.position.toFixed(1)} (heuristic expectation ~${(exp * 100).toFixed(0)}%) — ${d.current.start}..${d.current.end}`,
+        evidence: `${r.impressions} impressions, CTR ${(r.ctr * 100).toFixed(1)}% at avg position ${r.position.toFixed(1)} (heuristic expectation ~${(exp * 100).toFixed(0)}%): ${d.current.start}..${d.current.end}`,
         hypothesis: "Title/snippet may not match the query intent.", action: "Rewrite title and meta description to answer this query explicitly; verify the page content matches.",
         metric: "CTR for this query/page (same 28-day window length)", success: "CTR increases at a comparable average position" });
     if (r.impressions >= 50 && r.position > 4 && r.position <= 20)

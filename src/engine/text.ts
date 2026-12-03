@@ -4,7 +4,8 @@ const STOP = new Set(("a al ante bajo con contra de del desde el en entre es la 
 
 export function tokens(s: string): string[] {
   return s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "")
-    .split(/[^a-z0-9ñ]+/).filter(t => t.length > 2 && !STOP.has(t));
+    .split(/[^a-z0-9ñ]+/).filter(t => t.length > 2 && !STOP.has(t))
+    .map(t => (t.length > 4 && !/ss$/.test(t) ? t.replace(/(?<=[aeiou])s$|(?<=[^aeiou])es$/, "") : t)); // light ES/EN plural folding
 }
 
 export type Vec = Map<string, number>;
