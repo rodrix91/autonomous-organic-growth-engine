@@ -1,0 +1,15 @@
+# Free external scheduler: GitHub Actions calls the engine's tick endpoint.
+# Needs repository secrets AOGE_URL (https://aoge-growth-engine.pages.dev) and AOGE_CRON_SECRET.
+# Public repos: Actions minutes are free. Private repos: ~2 min/run x 4/day x 30 = ~240 of the 2,000 free min/month.
+name: aoge-cron
+on:
+  schedule: [{ cron: "17 */6 * * *" }]
+  workflow_dispatch: {}
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: |
+          curl -sS --fail-with-body -X POST "${{ secrets.AOGE_URL }}/api/cron/tick" \
+            -H "Authorization: Bearer ${{ secrets.AOGE_CRON_SECRET }}"
